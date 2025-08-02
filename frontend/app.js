@@ -1,95 +1,86 @@
 document.addEventListener('DOMContentLoaded', () => {
-  const backendURL = "http://127.0.0.1:8000/generate-ui";
+    const backendURL = "http://127.0.0.1:8000/generate-ui-smart";
 
-  const promptTextarea = document.getElementById("prompt");
-  const generateBtn = document.getElementById("generateBtn");
-  const previewIframe = document.getElementById("preview");
-  const codeBlock = document.getElementById("codeBlock");
+    const promptTextarea = document.getElementById("prompt");
+    const generateBtn = document.getElementById("generateBtn");
+    const previewIframe = document.getElementById("preview");
 
-  // A simple loading spinner to be added to the button
-  const spinnerHtml = '<div class="spinner"></div>';
+    const htmlBox = document.getElementById("htmlBox");
+    const cssBox = document.getElementById("cssBox");
+    const jsBox = document.getElementById("jsBox");
 
-  generateBtn.addEventListener("click", async () => {
-      const prompt = promptTextarea.value;
-      if (!prompt) {
-          alert("Please enter a prompt to generate UI.");
-          return;
-      }
+    generateBtn.addEventListener("click", async () => {
+        const prompt = promptTextarea.value;
+        if (!prompt) {
+            alert("Please enter a prompt.");
+            return;
+        }
 
-      // Disable button and show loading state
-      generateBtn.disabled = true;
-      generateBtn.innerHTML = `${spinnerHtml} Generating...`;
-      
-      try {
-          const response = await fetch(backendURL, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ prompt }),
-          });
+        generateBtn.disabled = true;
+        generateBtn.textContent = "Generating...";
 
-          if (!response.ok) {
-              const errorData = await response.json();
-              throw new Error(errorData.detail || `HTTP error! Status: ${response.status}`);
-          }
+        try {
+            const response = await fetch(backendURL, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ prompt }),
+            });
 
-          const data = await response.json();
-          const fullCode = data.code;
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.detail || `HTTP ${response.status}`);
+            }
 
-          // Use regex to find the HTML, CSS, and JS blocks
-          const htmlMatch = fullCode.match(/```html\s*([\s\S]*?)```/);
-          const cssMatch = fullCode.match(/```css\s*([\s\S]*?)```/);
-          const jsMatch = fullCode.match(/```javascript\s*([\s\S]*?)```/);
+            const data = await response.json();
 
-          const generatedHtml = htmlMatch ? htmlMatch[1].trim() : '';
-          const generatedCss = cssMatch ? cssMatch[1].trim() : '';
-          const generatedJs = jsMatch ? jsMatch[1].trim() : '';
+            // Only take first page (for now)
+            const firstPage = Object.values(data.pages)[0];
 
-          if (generatedHtml) {
-              // Inject the full, dynamic UI into the iframe
-              const doc = previewIframe.contentDocument || previewIframe.contentWindow.document;
-              doc.open();
-              doc.write(`
-                  <!DOCTYPE html>
-                  <html lang="en">
-                  <head>
-                      <style>${generatedCss}</style>
-                  </head>
-                  <body>
-                      ${generatedHtml}
-                      <script>${generatedJs}</script>
-                  </body>
-                  </html>
-              `);
-              doc.close();
+            htmlBox.value = firstPage.html || "";
+            cssBox.value = firstPage.css || "";
+            jsBox.value = firstPage.js || "";
 
-              // Show all generated code in the code block
-              codeBlock.textContent = `
-<!-- HTML -->
-${generatedHtml}
+            renderPreview();
+        } catch (error) {
+            console.error("Error:", error);
+            alert("Something went wrong. Check console.");
+        } finally {
+            generateBtn.disabled = false;
+            generateBtn.textContent = "Generate UI";
+        }
+    });
 
-<!-- CSS -->
-<style>
-${generatedCss}
-</style>
+    function renderPreview() {
+        const html = htmlBox.value;
+        const css = cssBox.value;
+        const js = jsBox.value;
 
-<!-- JavaScript -->
-<script>
-${generatedJs}
-</script>
-`;
-          } else {
-              codeBlock.textContent = "Error: Could not parse HTML from the API response. Make sure the backend generates all three code blocks (html, css, js).";
-              previewIframe.src = "about:blank"; // Clear the iframe
-          }
+        const doc = previewIframe.contentDocument || previewIframe.contentWindow.document;
+        doc.open();
+        doc.write(`
+            <!DOCTYPE html>
+            <html lang="en">
+            <head>
+              <style>${css}</style>
+            </head>
+            <body>
+              ${html}
+              <script>${js}<\/script>
+            </body>
+            </html>
+        `);
+        doc.close();
+    }
 
-      } catch (error) {
-          console.error("Error fetching or processing UI:", error);
-          codeBlock.textContent = `Error: ${error.message}. Please check your backend and try again.`;
-          previewIframe.src = "about:blank";
-      } finally {
-          // Re-enable button and reset its text
-          generateBtn.disabled = false;
-          generateBtn.innerHTML = 'Generate UI';
-      }
-  });
+    // Live update on edit
+    [htmlBox, cssBox, jsBox].forEach(el => {
+        el.addEventListener("input", renderPreview);
+    });
 });
+
+// Copy function
+function copyToClipboard(id) {
+    const textarea = document.getElementById(id);
+    textarea.select();
+    document.execCommand("copy");
+}
