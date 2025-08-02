@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prompt to UI</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <h1>ScriptHub MVP</h1>
+    <textarea id="prompt" placeholder="Describe a multi-page UI, e.g., 'A cafe website with a homepage and a menu page. Clicking a link on the homepage should go to the menu page.'"></textarea>
+    <button id="generateBtn">Generate UI</button>
+
+    <h2>Live Preview</h2>
+    <iframe id="preview" title="UI Preview"></iframe>
+
+    <h2>Generated Code</h2>
+    <pre><code id="codeBlock"></code></pre>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
